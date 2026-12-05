@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>PCMT Talent</title>
+  <link rel="icon" href="assets/pcmt.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <meta name="theme-color" content="#121212">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PCMT Talent">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // load light mode before the page shows so it doesnt flash
+    try { if (localStorage.getItem('pcmt-light') == '1') document.documentElement.classList.add('light') } catch (e) {}
+  </script>
+</head>
+<body>
+
+<!-- login popup (only on the real site) -->
+<div id="login-box" class="hidden">
+  <div class="inner">
+    <h2>PCMT Talent</h2>
+    <div id="login-part">
+      <p>For PCMT casters and production. Log in with Discord to look around. Use the talent link if you were sent one.</p>
+      <button id="login-btn">Log in with Discord</button>
+      <p id="login-error" class="error"></p>
+    </div>
+    <div id="no-access" class="hidden">
+      <p>Something went wrong logging you in:</p>
+      <code id="my-id"></code>
+      <button id="copy-id">Copy</button>
+      <button id="logout-btn2">Log out</button>
+      <button id="retry-btn">Check again</button>
+    </div>
+    <p id="checking" class="hidden">Checking your account...</p>
+  </div>
+</div>
+
+<div id="main">
+
+  <div id="nav">
+    <img src="assets/logo.jpg" alt="PCMT">
+    <a href="#stats" id="link-stats">Stats</a>
+    <a href="#notes" id="link-notes">Notes</a>
+    <a href="#vods" id="link-vods">VODs</a>
+    <a href="#database" id="link-database">Database</a>
+    <a href="#teams" id="link-teams">Teams</a>
+    <a href="#log" id="link-log">Log</a>
+    <a href="#people" id="link-people" class="admin-only">People</a>
+    <span id="logged-in"></span>
+  </div>
+
+  <div id="top">
+    <div class="title">
+      <h1 id="page-title">Stats</h1>
+    </div>
+    <span id="preview-note" class="hidden">Preview: notes save in this browser</span>
+    <select id="season"></select>
+    <span id="sync-status">Loading...</span>
+    <button id="refresh-btn" title="Check for new results">Refresh</button>
+    <button id="notes-btn" class="hidden talent-only">New note<span id="notes-badge" class="hidden"></span></button>
+    <button id="install-btn" class="hidden">Install app</button>
+    <button id="theme-btn">Light mode</button>
+    <button id="logout-btn" class="hidden">Log out</button>
+  </div>
+
+  <!-- STATS -->
+  <div id="page-stats" class="page">
+    <div class="controls">
+      <span id="fs-region">
+        <button data-region="NA" class="on">NA</button>
+        <button data-region="EMEA">EMEA</button>
+      </span>
+      <input type="search" id="fs-search" placeholder="Search a player or team..." size="30">
+      <select id="fs-season"></select>
+      <select id="game"></select>
+      <button id="add-note-btn" class="talent-only">Add a note</button>
+    </div>
+
+    <!-- only shows when a game is picked -->
+    <div id="game-part" class="hidden">
+      <div id="matchup"></div>
+
+      <div class="box">
+        <div class="box-title"><h2>Notes for this game</h2><span class="small" id="game-notes-count"></span></div>
+        <div id="game-notes"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-title"><h2>Player matchup</h2><span class="small">This season, weighted by rounds played</span></div>
+        <div class="table-wrap"><table id="matchup-table"></table></div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title"><h2>Highlights</h2><span class="small" id="hl-note"></span><button id="hl-edit" class="admin-only">Edit</button></div>
+      <div id="highlights"></div>
+    </div>
+
+    <div id="fs-list"></div>
+  </div>
+
+  <!-- NOTES (every note is stored here) -->
+  <div id="page-notes" class="page hidden">
+    <div class="controls">
+      <input type="search" id="np-search" placeholder="Search notes...">
+      <select id="np-game"></select>
+      <span id="np-kind">
+        <button data-kind="" class="on">All</button>
+        <button data-kind="fact">Fact</button>
+        <button data-kind="story">Story</button>
+      </span>
+      <button id="np-new" class="talent-only">New note</button>
+    </div>
+    <div class="box">
+      <div class="box-title"><h2>All notes</h2><span class="small" id="np-count"></span></div>
+      <div id="np-list"></div>
+    </div>
+  </div>
+
+  <!-- VODS -->
+  <div id="page-vods" class="page hidden">
+    <div class="controls">
+      <input type="search" id="vod-search" placeholder="Search teams, maps, notes...">
+      <span id="vod-filter">
+        <button data-show="all" class="on">All</button>
+        <button data-show="missing">No VOD yet</button>
+        <button data-show="upcoming">Upcoming</button>
+      </span>
+    </div>
+    <div id="vod-list"></div>
+  </div>
+
+  <!-- DATABASE -->
+  <div id="page-database" class="page hidden">
+    <div class="controls">
+      <input type="search" id="db-search" placeholder="Search players or teams...">
+      <select id="db-team"></select>
+      <select id="db-min">
+        <option value="0">All players</option>
+        <option value="2">2+ maps</option>
+        <option value="4">4+ maps</option>
+        <option value="6">6+ maps</option>
+      </select>
+      <span id="db-view">
+        <button data-view="players" class="on">Players</button>
+        <button data-view="series">Series</button>
+        <button data-view="maps">Maps</button>
+        <button data-view="leaders">Leaders</button>
+        <button data-view="standings">Standings</button>
+        <button data-view="records">Records</button>
+      </span>
+    </div>
+    <div class="table-wrap tall" id="db-table-wrap"><table id="db-table"></table></div>
+
+    <!-- leaders / standings / records views -->
+    <div id="db-leaders" class="box hidden">
+      <div class="box-title"><h2>Season leaders</h2><span class="small" id="leaders-min"></span></div>
+      <div id="leaders"></div>
+    </div>
+    <div id="db-standings" class="box hidden">
+      <div class="box-title"><h2>Standings</h2><span class="small" id="standings-season"></span></div>
+      <div id="standings"></div>
+    </div>
+    <div id="db-records" class="two-cols hidden">
+      <div class="box">
+        <div class="box-title"><h2>Season records</h2></div>
+        <div id="season-records" class="records"></div>
+      </div>
+      <div class="box">
+        <div class="box-title"><h2>All-time records</h2><span class="small" id="alltime-seasons"></span></div>
+        <div id="alltime-records" class="records"></div>
+      </div>
+    </div>
+    <div id="player-box" class="box hidden" style="margin-top:12px"></div>
+  </div>
+
+  <!-- TEAMS (media sheets) -->
+  <div id="page-teams" class="page hidden">
+    <div class="controls">
+      <input type="search" id="team-search" placeholder="Search players, teams, coaches, roles, fun facts..." size="45">
+      <span id="region-btns">
+        <button data-region="NA" class="on">NA</button>
+        <button data-region="EMEA">EMEA</button>
+      </span>
+      <button id="add-sheet-btn" class="admin-only">Add a team</button>
+    </div>
+    <div id="sheet-editor"></div>
+    <div class="controls" id="team-filter"></div>
+    <div class="table-wrap tall"><table id="teams-table"></table></div>
+    <p class="small" id="teams-count"></p>
+  </div>
+
+  <!-- LOG -->
+  <div id="page-log" class="page hidden">
+    <div class="controls">
+      <input type="search" id="log-search" placeholder="Search the log...">
+      <span id="log-type">
+        <button data-item="" class="on">Everything</button>
+        <button data-item="note">Notes</button>
+        <button data-item="vod">VOD links</button>
+        <button data-item="clip">Clips</button>
+        <button data-item="sheet">Team sheets</button>
+        <button data-item="highlights">Highlights</button>
+      </span>
+    </div>
+    <div class="table-wrap tall"><table id="log-table"></table></div>
+    <p class="small">Every note, VOD link, clip, team sheet and highlights change gets logged here automatically. Times are Eastern.</p>
+  </div>
+
+  <!-- PEOPLE (admins and the manager) -->
+  <div id="page-people" class="page hidden">
+    <div class="box">
+      <div class="box-title"><h2>Links to the app</h2></div>
+      <p><b>Talent link</b> (anyone who logs in with this gets the Talent role):<br>
+        <input id="talent-link" readonly size="70"> <button id="copy-talent-link">Copy</button> <button id="new-talent-link">Make a new one</button></p>
+      <p class="small">Making a new one turns the old talent link off.</p>
+      <p><b>Viewer link</b> (just looking, no role):<br>
+        <input id="viewer-link" readonly size="70"> <button id="copy-viewer-link">Copy</button></p>
+    </div>
+    <div class="controls">
+      <input type="search" id="people-search" placeholder="Search people...">
+      <span class="small" id="people-msg"></span>
+    </div>
+    <div class="table-wrap"><table id="people-table"></table></div>
+    <p class="small">
+      Manager: everything, can give or take any role.
+      Admin: can edit anything, can give or take the Talent role.
+      Talent: can add notes.
+      Viewer: anyone logged in without a role, can only look.
+    </p>
+  </div>
+
+</div>
+
+<!-- notes window -->
+<div id="notes-box" class="hidden">
+  <button id="notes-close">X</button>
+  <h2>Notes</h2>
+  <p>
+    <textarea id="note-text" maxlength="1000" placeholder="Stat, storyline, pronunciation, prod cue... (Ctrl+Enter sends)"></textarea>
+  </p>
+  <p>
+    <select id="note-game"></select>
+  </p>
+  <p id="note-kind">
+    <button data-kind="fact" class="on">Fact</button>
+    <button data-kind="story">Story</button>
+  </p>
+  <div id="note-tags"></div>
+  <p>
+    <button id="note-send">Send</button>
+    <span class="small" id="note-where"></span>
+  </p>
+  <p id="note-msg"></p>
+  <hr>
+  <div id="notes-list"></div>
+</div>
+
+<div id="update-bar" class="hidden">A new version of PCMT Talent is out. <button id="update-btn">Update now</button></div>
+<div id="ios-help" class="hidden">
+  <b>Install on iPhone or iPad</b>
+  <ol>
+    <li>Open pcmt-talent.pages.dev in Safari.</li>
+    <li>Tap the Share button.</li>
+    <li>Tap Add to Home Screen, then Add.</li>
+  </ol>
+  <button id="ios-ok">Got it</button>
+</div>
+<div id="toast"></div>
+
+<script src="teams-data.js"></script>
+<script src="highlights.js"></script>
+<script src="facts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
