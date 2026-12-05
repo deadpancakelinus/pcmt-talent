@@ -1,4 +1,4 @@
-// PCMT Talent
+// PCMT Hub
 // the stats come from the fantasy site (same data.js / players.js / season-teams.js it uses)
 // notes, vod links and clips get saved in supabase
 
@@ -935,13 +935,28 @@ function showFactsList() {
 }
 
 // the highlight stats. highlights.js is the starting copy, edits from the site get saved and win
-let savedHighlights = null // { data: [...groups], note, updated_by_name, updated_at }
+// NA and EMEA have their own lists. saved data looks like { NA: [...groups], EMEA: [...groups] }
+// (the very first version saved just one list, that counts as NA)
+let savedHighlights = null // { data, note, updated_by_name, updated_at }
 let editingHighlights = false
 let hlDraft = null
 
-function getHighlights() {
-  if (savedHighlights && savedHighlights.data) return savedHighlights.data
+function defaultHighlights(region) {
+  if (region == 'EMEA') return window.PCMT_HIGHLIGHTS_EMEA || []
   return window.PCMT_HIGHLIGHTS || []
+}
+
+function getHighlights(region) {
+  region = region || fsRegion || 'NA'
+  let data = savedHighlights && savedHighlights.data
+  if (Array.isArray(data)) return region == 'NA' ? data : defaultHighlights(region)
+  if (data && data[region]) return data[region]
+  return defaultHighlights(region)
+}
+
+function highlightNote(region) {
+  if (region == 'EMEA') return window.PCMT_HIGHLIGHTS_EMEA_NOTE || ''
+  return window.PCMT_HIGHLIGHTS_NOTE || ''
 }
 
 async function loadHighlights() {
@@ -951,7 +966,10 @@ async function loadHighlights() {
 }
 
 async function saveHighlights(groups, change) {
-  let row = { id: 1, data: groups, note: (savedHighlights && savedHighlights.note) || window.PCMT_HIGHLIGHTS_NOTE || '', last_change: change.slice(0, 1000), updated_by_name: me.name, updated_at: new Date().toISOString() }
+  // keep the other region how it was
+  let both = { NA: getHighlights('NA'), EMEA: getHighlights('EMEA') }
+  both[fsRegion] = groups
+  let row = { id: 1, data: both, note: '', last_change: (fsRegion + ': ' + change).slice(0, 1000), updated_by_name: me.name, updated_at: new Date().toISOString() }
   if (isLive) await db('/rest/v1/talent_highlights', 'POST', row, 'resolution=merge-duplicates')
   savedHighlights = row
   if (!isLive) {
@@ -1013,7 +1031,8 @@ function showHighlights(search) {
     return
   }
   let words = simple(search).split(/\s+/).filter(Boolean)
-  let note = (savedHighlights && savedHighlights.note) || window.PCMT_HIGHLIGHTS_NOTE || ''
+  let note = highlightNote(fsRegion)
+  $('hl-title').textContent = fsRegion + ' highlights'
   if (savedHighlights && savedHighlights.updated_by_name) note += (note ? ' - ' : '') + 'edited by ' + savedHighlights.updated_by_name + ', ' + timeAgo(Date.parse(savedHighlights.updated_at))
   $('hl-note').textContent = note
   let html = ''
@@ -1294,7 +1313,6 @@ function gameBox(g) {
   html += '<span class="flags">'
   if (vod) html += '<span class="tag say">VOD</span> '
   else if (g.played) html += '<span class="tag prod">No VOD</span> '
-  if (gameClips.length) html += `<span class="tag">${gameClips.length} clip${gameClips.length == 1 ? '' : 's'}</span> `
   if (gameNotes.length) html += `<span class="tag fact">${gameNotes.length} note${gameNotes.length == 1 ? '' : 's'}</span>`
   html += '</span></summary>'
 
@@ -1312,27 +1330,6 @@ function gameBox(g) {
     html += '</form>'
   } else {
     html += goodLink(vod) ? `<p><a href="${clean(goodLink(vod))}" target="_blank" rel="noopener">Open VOD</a></p>` : '<p class="small">No VOD yet.</p>'
-  }
-
-  html += '<h4>YouTube clips</h4>'
-  if (canAdmin()) {
-  html += `<form data-clip-form="${key}">`
-  html += '<input name="title" placeholder="Clip title (e.g. haych 4K retake)" maxlength="120" required>'
-  html += '<input name="url" type="url" placeholder="https://youtube.com/..." required>'
-  html += '<select name="map"><option value="">Map</option>'
-  for (let m of g.maps) html += `<option>${clean(m.map)}</option>`
-  html += '</select><select name="player"><option value="">Player</option>'
-  for (let p of who) html += `<option value="${clean(p.name)}">${clean(p.name)} (${clean(p.team)})</option>`
-  html += '</select><button type="submit">Add clip</button></form>'
-  }
-  if (gameClips.length == 0) html += '<p class="small">No clips yet.</p>'
-  for (let c of gameClips) {
-    let link = goodLink(c.url)
-    html += '<div class="clip">'
-    html += link ? `<a href="${clean(link)}" target="_blank" rel="noopener">${clean(c.title)}</a>` : clean(c.title)
-    html += ` <span class="small">${clean([c.map, c.player].filter(Boolean).join(' - '))}</span>`
-    if (canAdmin()) html += ` <button class="x" data-delete-clip="${clean(c.id)}" style="float:right">X</button>`
-    html += '</div>'
   }
 
   html += '</div><div><h4>Game notes</h4>'
@@ -2140,7 +2137,38 @@ function fillSeasonPicker() {
       currentSeason = (na || seasons[0] || {}).id
     }
   }
-  $('season').innerHTML = seasons.map(s => `<option value="${clean(s.id)}" ${s.id == currentSeason ? 'selected' : ''}>${clean(s.name)}</option>`).join('')
+  let r = (seasons.find(s => s.id == currentSeason) || {}).region || 'NA'
+  fsRegion = r
+  teamsRegion = r
+  showRegionButtons()
+}
+
+// the NA / EMEA buttons on every page all do the same thing: switch the whole site to that region
+function showRegionButtons() {
+  let r = (seasons.find(s => s.id == currentSeason) || {}).region || fsRegion || 'NA'
+  for (let b of document.querySelectorAll('.region-pick button')) b.classList.toggle('on', b.dataset.region == r)
+}
+
+function setRegion(r) {
+  let s = seasons.find(x => x.region == r)
+  if (s) currentSeason = s.id
+  saveLocal('talent-season', currentSeason)
+  fsRegion = r
+  teamsRegion = r
+  teamsPicked = []
+  currentGame = null
+  noteGame = undefined
+  selectedPlayer = null
+  editingHighlights = false
+  hlDraft = null
+  showRegionButtons()
+  redraw()
+}
+for (let span of document.querySelectorAll('.region-pick')) {
+  span.addEventListener('click', e => {
+    let b = e.target.closest('button')
+    if (b) setRegion(b.dataset.region)
+  })
 }
 
 async function checkForResults(clicked) {
@@ -2176,14 +2204,6 @@ async function checkForResults(clicked) {
 
 // ---------- clicks and stuff ----------
 
-$('season').addEventListener('change', () => {
-  currentSeason = $('season').value
-  saveLocal('talent-season', currentSeason)
-  currentGame = null
-  noteGame = undefined
-  selectedPlayer = null
-  redraw()
-})
 
 $('game').addEventListener('change', () => {
   currentGame = $('game').value
@@ -2194,12 +2214,6 @@ $('game').addEventListener('change', () => {
 $('add-note-btn').addEventListener('click', () => openNotes(currentGame))
 $('fs-search').addEventListener('input', showFactsList)
 $('fs-season').addEventListener('change', showFactsList)
-$('fs-region').addEventListener('click', e => {
-  let b = e.target.closest('button')
-  if (!b) return
-  fsRegion = b.dataset.region
-  showFacts()
-})
 $('refresh-btn').addEventListener('click', () => checkForResults(true))
 $('notes-btn').addEventListener('click', () => {
   if ($('notes-box').classList.contains('hidden')) openNotes()
@@ -2316,14 +2330,6 @@ $('db-table').addEventListener('click', e => {
 })
 
 $('team-search').addEventListener('input', showTeams)
-$('region-btns').addEventListener('click', e => {
-  let b = e.target.closest('button')
-  if (!b) return
-  teamsRegion = b.dataset.region
-  teamsPicked = []
-  for (let x of $('region-btns').querySelectorAll('button')) x.classList.toggle('on', x == b)
-  showTeams()
-})
 if ($('role-filter')) $('role-filter').addEventListener('click', e => {
   let b = e.target.closest('button')
   if (!b) return
@@ -2505,7 +2511,7 @@ window.addEventListener('beforeinstallprompt', e => {
 })
 window.addEventListener('appinstalled', () => {
   $('install-btn').classList.add('hidden')
-  showMessage('PCMT Talent is installed.')
+  showMessage('PCMT Hub is installed.')
 })
 $('install-btn').addEventListener('click', () => {
   if (installPrompt) {

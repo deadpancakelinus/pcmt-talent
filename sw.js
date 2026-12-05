@@ -1,8 +1,8 @@
 // service worker for the app
 // always grabs the newest files, only uses the saved copy if you're offline
 
-const CACHE = 'pcmt-talent'
-const FILES = ['/', '/index.html', '/style.css', '/app.js', '/facts.js', '/highlights.js', '/teams-data.js', '/assets/pcmt.png', '/assets/icon-192.png']
+const CACHE = 'pcmt-hub'
+const FILES = ['/', '/index.html', '/style.css', '/app.js', '/facts.js', '/highlights.js', '/teams-data.js', '/assets/hub-192.png']
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()))

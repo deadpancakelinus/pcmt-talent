@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>PCMT Talent</title>
-  <link rel="icon" href="assets/pcmt.png">
+  <title>PCMT Hub</title>
+  <link rel="icon" href="assets/hub-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="apple-touch-icon" href="assets/hub-180.png">
   <meta name="theme-color" content="#121212">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="PCMT Talent">
+  <meta name="apple-mobile-web-app-title" content="PCMT Hub">
   <link rel="stylesheet" href="style.css">
   <script>
     // load light mode before the page shows so it doesnt flash
@@ -22,7 +22,7 @@
 <!-- login popup (only on the real site) -->
 <div id="login-box" class="hidden">
   <div class="inner">
-    <h2>PCMT Talent</h2>
+    <h2>PCMT Hub</h2>
     <div id="login-part">
       <p>For PCMT casters and production. Log in with Discord to look around. Use the talent link if you were sent one.</p>
       <button id="login-btn">Log in with Discord</button>
@@ -58,7 +58,6 @@
       <h1 id="page-title">Stats</h1>
     </div>
     <span id="preview-note" class="hidden">Preview: notes save in this browser</span>
-    <select id="season"></select>
     <span id="sync-status">Loading...</span>
     <button id="refresh-btn" title="Check for new results">Refresh</button>
     <button id="notes-btn" class="hidden talent-only">New note<span id="notes-badge" class="hidden"></span></button>
@@ -70,7 +69,7 @@
   <!-- STATS -->
   <div id="page-stats" class="page">
     <div class="controls">
-      <span id="fs-region">
+      <span id="fs-region" class="region-pick">
         <button data-region="NA" class="on">NA</button>
         <button data-region="EMEA">EMEA</button>
       </span>
@@ -96,7 +95,7 @@
     </div>
 
     <div class="box">
-      <div class="box-title"><h2>Highlights</h2><span class="small" id="hl-note"></span><button id="hl-edit" class="admin-only">Edit</button></div>
+      <div class="box-title"><h2 id="hl-title">Highlights</h2><span class="small" id="hl-note"></span><button id="hl-edit" class="admin-only">Edit</button></div>
       <div id="highlights"></div>
     </div>
 
@@ -124,6 +123,10 @@
   <!-- VODS -->
   <div id="page-vods" class="page hidden">
     <div class="controls">
+      <span class="region-pick">
+        <button data-region="NA" class="on">NA</button>
+        <button data-region="EMEA">EMEA</button>
+      </span>
       <input type="search" id="vod-search" placeholder="Search teams, maps, notes...">
       <span id="vod-filter">
         <button data-show="all" class="on">All</button>
@@ -137,6 +140,10 @@
   <!-- DATABASE -->
   <div id="page-database" class="page hidden">
     <div class="controls">
+      <span class="region-pick">
+        <button data-region="NA" class="on">NA</button>
+        <button data-region="EMEA">EMEA</button>
+      </span>
       <input type="search" id="db-search" placeholder="Search players or teams...">
       <select id="db-team"></select>
       <select id="db-min">
@@ -182,7 +189,7 @@
   <div id="page-teams" class="page hidden">
     <div class="controls">
       <input type="search" id="team-search" placeholder="Search players, teams, coaches, roles, fun facts..." size="45">
-      <span id="region-btns">
+      <span id="region-btns" class="region-pick">
         <button data-region="NA" class="on">NA</button>
         <button data-region="EMEA">EMEA</button>
       </span>
@@ -260,7 +267,7 @@
   <div id="notes-list"></div>
 </div>
 
-<div id="update-bar" class="hidden">A new version of PCMT Talent is out. <button id="update-btn">Update now</button></div>
+<div id="update-bar" class="hidden">A new version of PCMT Hub is out. <button id="update-btn">Update now</button></div>
 <div id="ios-help" class="hidden">
   <b>Install the app</b>
   <ol id="install-steps"></ol>

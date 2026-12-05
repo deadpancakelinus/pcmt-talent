@@ -1,8 +1,11 @@
-// highlight stats for the top of the Stats page
-// from pcmt.gg, through Nov 29, 2026 (showmatches not counted)
+// highlight stats for the top of the Stats page. NA and EMEA each have their own list
 // just edit the text here to change them. each section has a name and a list of lines
+// (edits made on the site get saved to the database and win over this file)
 
 var PCMT_HIGHLIGHTS_NOTE = "source: pcmt.gg, through Nov 29, 2026; showmatches excluded"
+var PCMT_HIGHLIGHTS_EMEA_NOTE = "source: pcmt.gg, through Dec 2, 2026. S2 = every S2 series, map by map only for playoffs. S1 = season averages"
+
+// NA (a few lines count both regions, those say so)
 
 var PCMT_HIGHLIGHTS = [
   {
@@ -50,8 +53,7 @@ var PCMT_HIGHLIGHTS = [
       "Most kills in a regulation map: colt, 38 (38/12/0 on Jett, Breeze 13–10 vs FNC, S3)",
       "Highest ACS: MrCrocMan, 606 (Ascent 13–0 vs FNC, S3). Also the highest ADR (381) and rating (2.52)",
       "Best +/-: Sting, +28 (34/6, Summit 13–6 vs C9, S3)",
-      "Fewest kills: 0. jolly went 0/15/3 (Lotus 5–13 vs SPG, S3 NA) and Kaiser went 0/15/3 (Lotus 2–13 vs SEAL, S2 EMEA)",
-      "Most assists: Pengu, 28 (Split vs Team FourK, on Miks, S1 EMEA)",
+      "Fewest kills: 0. jolly went 0/15/3 (Lotus 5–13 vs SPG, S3 NA)",
       "claps had 11 first kills and 0 first deaths on one map (Lotus vs YD, S1)",
       "Highest HS% in a regulation map (15+ kills): cooleo, 66% (Sunset 13–10 vs NRG, S4)",
       "Fewest deaths on a full map: 6. Moelandblue (19/6) and longclaw (12/6), both on Sunset in KAT vs YD (S1)",
@@ -79,7 +81,6 @@ var PCMT_HIGHLIGHTS = [
   {
     name: "Team Records",
     items: [
-      "Wetherspoons FC never lost a series: 4–0, maps 9–1 (S1 EMEA)",
       "Tequila Sunrise went 1–8. Also 0–4 in deciding map 3s and 1–8 on their own map picks (S2)",
       "Knives R' Us lost 7 series in a row, the longest team losing streak. Finished 1–7, and went 0–5 on Split (S2)",
       "cow paulo FaN Club lost 6 series in a row",
@@ -139,6 +140,92 @@ var PCMT_HIGHLIGHTS = [
       "MrCrocMan's Phoenix: most played and best, 21 maps at a 1.49 rating, plus the record 606 ACS map",
       "claps's Clove: most played and best, 30 maps at a 1.47 rating",
       "Best by agent (min 5 maps): Yoru shipty (1.52), Raze Angus (1.47), Jett lucas (1.44), Sova Sting (1.34)"
+    ]
+  }
+]
+
+// EMEA
+var PCMT_HIGHLIGHTS_EMEA = [
+  {
+    name: "Player Streaks & Records",
+    items: [
+      "sinderinho and Yessi are 6–1 in S2 series and have won 6 in a row, both with XTC. alex and ZiDin (also XTC) are 5–1",
+      "Night, shipty and otaka each lost 5 series in a row in S2",
+      "Night is 3–5 in S2 series, playing for 3 different teams (ATLC, SOG, NATS)",
+      "shipty has the 3 biggest kill series in EMEA and lost 2 of them: 82 (W vs SOG), 81 (L vs FaZe), 80 (L vs XTC)"
+    ]
+  },
+  {
+    name: "Journeymen",
+    items: [
+      "20 players have played for more than one team in S2 alone",
+      "Night, nana, Kramvi, taylorgzz, Ellie and Kaiser each played for 3 teams in S2",
+      "Only 3 players have played in both regions: Night, snowfall and linus (counts both regions)"
+    ]
+  },
+  {
+    name: "Champions",
+    items: [
+      "Wetherspoons FC won S1 and never lost a series: 4–0, maps 9–1",
+      "The whole WFC title team split up for S2: mide (LARP), King (NOOT), Tonnoman (HOT), faye and Charlotte (SOG)"
+    ]
+  },
+  {
+    name: "Series Records (S2)",
+    items: [
+      "Most kills in a BO3: shipty, 82 (HOT 2–1 SOG, playoffs). Also the best +/- in a series: +41 (82/41)",
+      "Most kills in a 2–0: Kai, 65 (NIP 2–0 NATS, playoffs). 32.5 a map and 38% of NIP's kills, the biggest share of a team's kills in an EMEA series",
+      "Highest series ACS: autumn, 370 (SOG 2–0 NATS). shipty has the next two: 363 vs LARP and 360 vs ATLC (playoffs)",
+      "Most deaths in a series: Tonnoman, 60 (HOT 1–2 XTC)",
+      "Most assists in a series: 36. nana and Eva did it in the same series (FaZe 1–2 SEAL, playoffs), Ghrf6 matched it vs NATS",
+      "Worst series +/-: Charlotte, -33 (20/53, SOG 1–2 HOT, playoffs)",
+      "Lowest series ACS: Charlotte, 65 (8/29, SOG 0–2 XTC, playoffs)"
+    ]
+  },
+  {
+    name: "Losing Efforts",
+    items: [
+      "Most kills in a lost series: shipty, 81 (HOT 1–2 FaZe). heef has 75 (FaZe 1–2 SEAL), Night 72 (ATLC 1–2 NIP)"
+    ]
+  },
+  {
+    name: "Season Leaders (S2)",
+    items: [
+      "shipty leads S2 in kills (459, 24.2 a map), ACS (302) and rating (1.39). Kai is next (289 ACS, 1.37), then heef (277, 1.31)",
+      "Best KAST: nana, 81%. Best HS%: alet, 38%. Fewest deaths: Riyako, 12.6 a map",
+      "Spolen has played the most maps (24) and has the most deaths (388). otaka is next with 23 maps and 377 deaths",
+      "Most assists: Tonnoman 175, Eva 174, nana 173"
+    ]
+  },
+  {
+    name: "Season 1",
+    items: [
+      "mide had the best S1 season: 1.31 rating, 80% KAST and the fewest deaths (11.9 a map) for champions WFC",
+      "night had the top ACS in S1 (273) for Team FourK",
+      "Pengu averaged 10.5 assists a map in S1, and holds the single-map assist record: 28 (Split vs Team FourK, on Miks)",
+      "Kaiser went 0/15/3 on Lotus (2–13 vs SEAL, S2), tying the fewest kills on a full map"
+    ]
+  },
+  {
+    name: "Team Records (S2)",
+    items: [
+      "XTC are 6–1 with 6 straight wins, maps 13–3 and 5 sweeps. Nobody has swept them",
+      "XTC's only loss was 1–2 to NIP in groups. They swept NIP 2–0 in the playoffs",
+      "HOT and SEAL both started 0–4, then won 3 in a row",
+      "ATLC started 2–0 and then lost 4 straight. SOG won their first 3, then lost 3",
+      "Deciding map 3s: NATS 3–1, NIP 2–0, SEAL 3–3, NOOT 0–2",
+      "14 of 31 S2 series went to a map 3",
+      "Every playoff rematch flipped the group result: HOT/ATLC, NATS/SEAL, NOOT/SEAL and XTC/NIP"
+    ]
+  },
+  {
+    name: "Playoff Maps (S2)",
+    items: [
+      "Most kills on a playoff map: shipty, 37 (Haven 16–14 OT vs SOG)",
+      "Kai dropped 32 on Split vs NATS and had 14 first kills in the series",
+      "XTC beat SOG 13–1 on Sunset. Charlotte had 4 kills on both maps",
+      "SEAL beat NOOT 13–2 on Abyss in the deciding map 3",
+      "HOT beat SOG 13–3 on Ascent in the map 3 decider"
     ]
   }
 ]

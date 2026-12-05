@@ -1,4 +1,4 @@
-# PCMT Talent
+# PCMT Hub
 
 Site for PCMT casters and prod. Lives at https://pcmt-talent.pages.dev
 
