@@ -34,7 +34,7 @@ It loads data.js, players.js, season-teams.js, trumps-cards.js, rosters.js, seri
 
 Make a new talent link on the People page if the old one gets passed around, the old one stops working.
 
-If the site is opened anywhere other than pcmt-talent.pages.dev it runs as a test copy (no login, notes only save in your browser).
+If the site is opened anywhere other than the real address it runs as a test copy (no login, notes only save in your browser).
 
 ## App
 

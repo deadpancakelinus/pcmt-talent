@@ -9,7 +9,8 @@ const BACKUP = 'snapshot/' // only used if the fantasy site cant be reached
 const CHECK_EVERY = 5 // minutes between checking for new results
 
 // only log in / save to supabase on the real site. anywhere else its just a test copy
-const isLive = location.hostname.endsWith('pcmt-talent.pages.dev') || location.hostname.endsWith('pcmt.gg')
+// the real site = any address with pcmt-talent in it (cloudflare sometimes adds extra bits to the name)
+const isLive = location.hostname.includes('pcmt-talent') || location.hostname.endsWith('pcmt.gg')
 
 let dataFrom = FANTASY
 let lastLoaded = 0
@@ -2464,6 +2465,18 @@ let installPrompt = null
 let installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 let isIphone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform == 'MacIntel' && navigator.maxTouchPoints > 1)
 
+// how to install by hand for each browser
+function installSteps() {
+  let ua = navigator.userAgent
+  if (isIphone) return '<li>Open the site in <b>Safari</b> (other apps on iPhone cant install it).</li><li>Tap the <b>Share</b> button.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>'
+  if (/android/i.test(ua)) return '<li>Open the site in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu top right.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li>'
+  if (/firefox/i.test(ua)) return '<li>Firefox on computers cant install apps.</li><li>Open the site in <b>Chrome</b> or <b>Edge</b> and hit Install app there.</li>'
+  if (/edg\//i.test(ua)) return '<li>Click the <b>...</b> menu top right.</li><li>Go to <b>Apps</b> then <b>Install this site as an app</b>.</li>'
+  if (/chrome/i.test(ua)) return '<li>Click the <b>install icon</b> at the right end of the address bar (a little screen with an arrow), or</li><li>click the <b>⋮</b> menu top right, then <b>Cast, save and share</b> then <b>Install page as app</b>.</li>'
+  if (/safari/i.test(ua)) return '<li>In Safari on a Mac go to <b>File</b> then <b>Add to Dock</b>.</li>'
+  return '<li>Open the site in <b>Chrome</b> or <b>Edge</b> and use Install app from the menu.</li>'
+}
+
 // version.json gets changed every time I push an update
 async function checkVersion() {
   if (!isLive) return
@@ -2480,7 +2493,8 @@ if (isLive) {
   checkVersion()
   setInterval(checkVersion, 2 * 60000)
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion() })
-  if (isIphone && !installed) $('install-btn').classList.remove('hidden')
+  // always show it, if the browser cant do the 1 click install the button shows how to do it by hand
+  if (!installed) $('install-btn').classList.remove('hidden')
 }
 
 window.addEventListener('beforeinstallprompt', e => {
@@ -2501,6 +2515,7 @@ $('install-btn').addEventListener('click', () => {
       $('install-btn').classList.add('hidden')
     })
   } else {
+    $('install-steps').innerHTML = installSteps()
     $('ios-help').classList.toggle('hidden')
   }
 })
