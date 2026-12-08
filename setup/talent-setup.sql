@@ -266,6 +266,23 @@ create policy "talent add highlights" on public.talent_highlights for insert wit
 drop policy if exists "talent edit highlights" on public.talent_highlights;
 create policy "talent edit highlights" on public.talent_highlights for update using (public.is_talent_admin()) with check (public.is_talent_admin());
 
+-- map vetoes (the Game Day page). the pasted veto text for each game
+create table if not exists public.talent_vetos (
+  series text primary key,
+  body text not null check (char_length(body) between 1 and 4000),
+  updated_by_name text,
+  updated_at timestamptz not null default now()
+);
+alter table public.talent_vetos enable row level security;
+drop policy if exists "talent read vetos" on public.talent_vetos;
+create policy "talent read vetos" on public.talent_vetos for select using (public.is_viewer());
+drop policy if exists "talent add vetos" on public.talent_vetos;
+create policy "talent add vetos" on public.talent_vetos for insert with check (public.is_talent());
+drop policy if exists "talent edit vetos" on public.talent_vetos;
+create policy "talent edit vetos" on public.talent_vetos for update using (public.is_talent()) with check (public.is_talent());
+drop policy if exists "talent delete vetos" on public.talent_vetos;
+create policy "talent delete vetos" on public.talent_vetos for delete using (public.is_talent());
+
 -- the log (the Log page). only the trigger below writes to it, nobody can edit or delete rows from the site
 create table if not exists public.talent_log (
   id bigserial primary key,
@@ -349,6 +366,15 @@ begin
     insert into talent_log (who, who_name, action, item, details)
     values (auth.uid(), who_name, 'edited', 'highlights', new.last_change);
 
+  elsif TG_TABLE_NAME = 'talent_vetos' then
+    if TG_OP = 'DELETE' then
+      insert into talent_log (who, who_name, action, item, series, details)
+      values (auth.uid(), who_name, 'deleted', 'veto', old.series, left(old.body, 300));
+    else
+      insert into talent_log (who, who_name, action, item, series, details)
+      values (auth.uid(), who_name, act, 'veto', new.series, left(new.body, 300));
+    end if;
+
   elsif TG_TABLE_NAME = 'talent_clips' then
     if TG_OP = 'DELETE' then
       insert into talent_log (who, who_name, action, item, series, player, details)
@@ -371,6 +397,8 @@ drop trigger if exists talent_clips_log on public.talent_clips;
 create trigger talent_clips_log after insert or update or delete on public.talent_clips for each row execute function public.talent_log_change();
 drop trigger if exists talent_sheets_log on public.talent_sheets;
 create trigger talent_sheets_log after insert or update on public.talent_sheets for each row execute function public.talent_log_change();
+drop trigger if exists talent_vetos_log on public.talent_vetos;
+create trigger talent_vetos_log after insert or update or delete on public.talent_vetos for each row execute function public.talent_log_change();
 drop trigger if exists talent_highlights_log on public.talent_highlights;
 create trigger talent_highlights_log after insert or update on public.talent_highlights for each row execute function public.talent_log_change();
 
