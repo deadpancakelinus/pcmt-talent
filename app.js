@@ -1126,8 +1126,10 @@ $('highlights').addEventListener('click', async e => {
   }
 })
 
-function showMatchupTable(g, st) {
-  if (!g) { $('matchup-table').innerHTML = ''; return }
+// elementId = which table to fill (Stats page or Game Day page)
+function showMatchupTable(g, st, elementId) {
+  elementId = elementId || 'matchup-table'
+  if (!g) { $(elementId).innerHTML = ''; return }
 
   let list = Object.values(st.P).filter(p => p.team == g.a || p.team == g.b)
   // add roster players who haven't played yet
@@ -1171,7 +1173,7 @@ function showMatchupTable(g, st) {
     html += '</tr>'
   }
   html += '</tbody>'
-  $('matchup-table').innerHTML = html
+  $(elementId).innerHTML = html
 }
 
 function showRecords(st, elementId) {
@@ -1998,6 +2000,7 @@ function whereText(row) {
   }
   if (row.item == 'vod') return 'VODs page: ' + gameName(row.series)
   if (row.item == 'clip') return 'VODs page, clips: ' + gameName(row.series)
+  if (row.item == 'veto') return 'Game Day: ' + gameName(row.series)
   // notes
   let about = []
   if (row.team) about.push(row.team)
@@ -2007,7 +2010,7 @@ function whereText(row) {
   return text
 }
 
-const ITEM_NAMES = { note: 'note', fact: 'fact', vod: 'VOD link', clip: 'clip', sheet: 'team sheet', highlights: 'highlights', role: 'role' }
+const ITEM_NAMES = { note: 'note', fact: 'fact', vod: 'VOD link', clip: 'clip', veto: 'map veto', sheet: 'team sheet', highlights: 'highlights', role: 'role' }
 
 function showLog() {
   let search = simple($('log-search').value).trim()
@@ -2129,7 +2132,7 @@ async function sendNote() {
 
 // ---------- pages ----------
 
-const PAGE_NAMES = { stats: 'Stats', notes: 'Notes', vods: 'VODs', database: 'Database', teams: 'Teams', log: 'Log', people: 'People' }
+const PAGE_NAMES = { stats: 'Stats', gameday: 'Game Day', notes: 'Notes', vods: 'VODs', database: 'Database', teams: 'Teams', log: 'Log', people: 'People' }
 
 function showPage(page) {
   if (!PAGE_NAMES[page]) page = 'stats'
@@ -2150,6 +2153,7 @@ function showPage(page) {
 function redraw() {
   if (!currentSeason) return
   if (currentPage == 'stats') showFacts()
+  if (currentPage == 'gameday') showGameDay()
   if (currentPage == 'vods') showVods()
   if (currentPage == 'database') showDatabase()
   if (currentPage == 'teams') showTeams()
@@ -2717,6 +2721,8 @@ async function start() {
   try { await loadLog() } catch (err) { showMessage('Could not load the log: ' + err.message) }
   try { await loadHighlights() } catch (err) { showMessage('Could not load highlight edits: ' + err.message) }
   try { await loadSheets() } catch (err) { showMessage('Could not load team sheet edits: ' + err.message) }
+  try { await loadVetos() } catch (err) { showMessage('Could not load map vetoes: ' + err.message) }
+  setupGameDay()
   await checkForResults(false)
   showPage(location.hash.slice(1))
 
@@ -2727,15 +2733,16 @@ async function start() {
   if (isLive) {
     setInterval(async () => {
       if (document.hidden) return
-      let before = JSON.stringify([notes.length, notes[0] && notes[0].id, vods, clips.length, facts, logRows[0] && logRows[0].id, sheetEdits, savedHighlights])
+      let before = JSON.stringify([notes.length, notes[0] && notes[0].id, vods, clips.length, facts, logRows[0] && logRows[0].id, sheetEdits, savedHighlights, vetos])
       try {
         await loadNotes()
         await loadVods()
         await loadLog()
         await loadSheets()
         await loadHighlights()
+        await loadVetos()
       } catch (e) { return }
-      let after = JSON.stringify([notes.length, notes[0] && notes[0].id, vods, clips.length, facts, logRows[0] && logRows[0].id, sheetEdits, savedHighlights])
+      let after = JSON.stringify([notes.length, notes[0] && notes[0].id, vods, clips.length, facts, logRows[0] && logRows[0].id, sheetEdits, savedHighlights, vetos])
       if (before == after) return
       // dont redraw while someone is typing in the page (it would wipe what they typed)
       let typing = document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && !$('notes-box').contains(document.activeElement)

@@ -44,6 +44,7 @@
   <div id="nav">
     <img src="assets/logo.jpg" alt="PCMT">
     <a href="#stats" id="link-stats">Stats</a>
+    <a href="#gameday" id="link-gameday">Game Day</a>
     <a href="#notes" id="link-notes">Notes</a>
     <a href="#vods" id="link-vods">VODs</a>
     <a href="#database" id="link-database">Database</a>
@@ -101,6 +102,53 @@
 
     <div id="fs-list"></div>
   </div>
+
+  <!-- GAME DAY -->
+  <div id="page-gameday" class="page hidden">
+    <div class="controls">
+      <span class="region-pick">
+        <button data-region="NA" class="on">NA</button>
+        <button data-region="EMEA">EMEA</button>
+      </span>
+      <select id="gd-game"></select>
+      <span class="small">or pick the teams:</span>
+      <select id="gd-a"></select> <span class="small">vs</span> <select id="gd-b"></select>
+    </div>
+
+    <div id="gd-head"></div>
+
+    <div class="box">
+      <div class="box-title"><h2>Map veto</h2><span class="small" id="gd-veto-by"></span><button id="gd-veto-edit" class="talent-only">Paste veto</button></div>
+      <div id="gd-veto-form" class="hidden">
+        <textarea id="gd-veto-text" rows="10" placeholder="Paste the whole veto here (Map veto complete ... PCMT · CODE)"></textarea>
+        <p><button id="gd-veto-save"><b>Save</b></button> <button id="gd-veto-cancel">Cancel</button> <button id="gd-veto-clear">Remove veto</button> <span id="gd-veto-msg"></span></p>
+      </div>
+      <div id="gd-veto"></div>
+    </div>
+
+    <div id="gd-maps"></div>
+
+    <div class="box">
+      <div class="box-title"><h2>The teams</h2><span class="small" id="gd-h2h"></span></div>
+      <div id="gd-teams" class="gd-two"></div>
+    </div>
+
+    <div class="box">
+      <div class="box-title"><h2>Map pool</h2><span class="small" id="gd-pool-note"></span></div>
+      <div class="table-wrap"><table id="gd-pool"></table></div>
+    </div>
+
+    <div class="box">
+      <div class="box-title"><h2>Players</h2><span class="small">This season, weighted by rounds played</span></div>
+      <div class="table-wrap"><table id="gd-players"></table></div>
+    </div>
+
+    <div class="box" id="gd-notes-box">
+      <div class="box-title"><h2>Notes for this game</h2><button id="gd-add-note" class="talent-only">Add a note</button></div>
+      <div id="gd-notes"></div>
+    </div>
+  </div>
+
 
   <!-- NOTES (every note is stored here) -->
   <div id="page-notes" class="page hidden">
@@ -209,7 +257,7 @@
         <button data-item="" class="on">Everything</button>
         <button data-item="note">Notes</button>
         <button data-item="vod">VOD links</button>
-        <button data-item="clip">Clips</button>
+        <button data-item="veto">Map vetoes</button>
         <button data-item="sheet">Team sheets</button>
         <button data-item="highlights">Highlights</button>
       </span>
@@ -278,6 +326,7 @@
 <script src="teams-data.js"></script>
 <script src="highlights.js"></script>
 <script src="facts.js"></script>
+<script src="gameday.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
