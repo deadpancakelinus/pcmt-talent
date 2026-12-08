@@ -560,23 +560,51 @@ function mediaTeam(code) {
 
 // ---------- supabase ----------
 
-async function refreshLogin() {
-  if (!session || session.expires_at - Date.now() > 120000) return
+// login only lasts an hour so this gets a new one
+// NOTE supabase kills the whole login if the same refresh token gets used twice
+// (app + a browser tab were both doing it = random logouts). so always use the newest one
+// from localStorage and only 1 window refreshes at a time
+// true = ok, false = login is dead, null = cant reach server
+async function refreshLogin(force) {
+  let stored = readLocal('talent-auth')
+  if (stored && stored.refresh_token && (!session || stored.expires_at > session.expires_at)) session = stored
+  if (!session || !session.refresh_token) return false
+  if (!force && session.expires_at - Date.now() > 120000) return true
+  if (navigator.locks) return navigator.locks.request('talent-refresh', () => swapToken(force))
+  return swapToken(force)
+}
+
+async function swapToken(force) {
+  // another tab already did it?
+  let stored = readLocal('talent-auth')
+  if (stored && stored.refresh_token && stored.refresh_token != session.refresh_token) {
+    session = stored
+    if (session.expires_at - Date.now() > 120000) return true
+  }
+  if (!force && session.expires_at - Date.now() > 120000) return true
+  let res
   try {
-    let res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+    res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: session.refresh_token })
     })
-    let data = res.ok ? await res.json() : null
+  } catch (e) {
+    return null // offline (laptop just woke up etc) dont log out
+  }
+  if (res.ok) {
+    let data = await res.json()
     if (data && data.access_token) {
       session = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: Date.now() + (data.expires_in || 3600) * 1000 }
       saveLocal('talent-auth', session)
+      return true
     }
-  } catch (e) {}
+  }
+  if (res.status == 400 || res.status == 401) return false
+  return null
 }
 
-async function db(path, method, body, prefer) {
+async function db(path, method, body, prefer, retried) {
   await refreshLogin()
   let headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }
   if (session) headers.Authorization = 'Bearer ' + session.access_token
@@ -585,6 +613,11 @@ async function db(path, method, body, prefer) {
   let text = await res.text()
   let data = null
   try { data = text ? JSON.parse(text) : null } catch (e) { data = text }
+  // expired, refresh + try again once
+  if (res.status == 401 && session && !retried) {
+    let ok = await refreshLogin(true)
+    if (ok) return db(path, method, body, prefer, true)
+  }
   if (!res.ok) {
     let err = new Error((data && (data.message || data.msg || data.error_description)) || 'request failed (' + res.status + ')')
     err.status = res.status
@@ -2568,7 +2601,8 @@ function grabLoginFromUrl() {
   history.replaceState(null, '', location.pathname + '#stats')
 }
 
-async function logIn() {
+async function logIn(tries) {
+  tries = tries || 0
   if (!isLive) {
     // test copy, no login
     me = { id: 'me', name: 'Preview' }
@@ -2616,9 +2650,25 @@ async function logIn() {
     return true
   } catch (err) {
     if (err.status == 401 || err.status == 403) {
+      // dont log out just bc wifi blipped
+      let ok = await refreshLogin(true)
+      if (ok === true && tries < 1) return logIn(tries + 1)
+      if (ok === null) {
+        showLogin('no')
+        $('my-id').textContent = 'Could not reach the login server. Trying again...'
+        setTimeout(() => logIn().then(good => { if (good && !started) start() }), 15000)
+        return false
+      }
       session = null
       saveLocal('talent-auth', null)
       showLogin('login')
+      return false
+    }
+    if (!err.status) {
+      // no internet yet probably
+      showLogin('no')
+      $('my-id').textContent = 'Could not reach the server. Trying again...'
+      setTimeout(() => logIn().then(good => { if (good && !started) start() }), 15000)
       return false
     }
     showLogin('no')
@@ -2694,5 +2744,10 @@ async function start() {
     }, 15000)
   }
 }
+
+// refresh login when you come back to the app
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && isLive && session) refreshLogin()
+})
 
 logIn().then(ok => { if (ok) start() })
