@@ -822,6 +822,7 @@ function noteHtml(n, hideGame) {
   let about = []
   let g = n.series && gamesByKey[n.series]
   if (g && !hideGame) about.push(g.a + ' vs ' + g.b + ' (' + shortDate(g.start) + ')')
+  if (n.series && String(n.series).startsWith('hl|')) about.push(gameName(n.series))
   for (let t of n.teams || []) about.push(t)
   for (let p of n.players || []) about.push(playerName(p))
 
@@ -2074,6 +2075,10 @@ function showNotesPage() {
 // ---------- LOG PAGE ----------
 
 function gameName(key) {
+  if (String(key).startsWith('hl|')) {
+    let bits = String(key).split('|')
+    return 'Stats highlights (' + bits[1] + '), ' + bits.slice(2).join('|')
+  }
   let g = gamesByKey[key]
   if (g) return g.a + ' vs ' + g.b + ', ' + shortDate(g.start)
   return String(key).split('|').slice(1).join(' vs ')
@@ -2097,6 +2102,7 @@ function whereText(row) {
   if (row.team) about.push(row.team)
   if (row.player) about = about.concat(String(row.player).split(', ').map(playerName))
   let text = row.series ? 'Notes: ' + gameName(row.series) + ' (Notes page + VODs)' : 'Notes: general (Notes page)'
+  if (String(row.series).startsWith('hl|')) text = 'Stats page: ' + gameName(row.series)
   if (about.length) text += ', about ' + about.join(', ')
   return text
 }
