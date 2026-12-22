@@ -1069,14 +1069,105 @@ function showHighlights(search) {
   if (savedHighlights && savedHighlights.updated_by_name) note += (note ? ' - ' : '') + 'edited by ' + savedHighlights.updated_by_name + ', ' + timeAgo(Date.parse(savedHighlights.updated_at))
   $('hl-note').textContent = note
   let html = ''
-  for (let sec of getHighlights()) {
+  let groups = getHighlights()
+  groups.forEach((sec, gi) => {
     let items = sec.items.filter(t => words.every(w => simple(t + ' ' + sec.name).includes(w)))
-    if (items.length == 0) continue
+    let extra = hlNotes(fsRegion, sec.name).filter(n => words.every(w => simple(n.body + ' ' + sec.name).includes(w)))
+    if (items.length == 0 && extra.length == 0 && words.length) return
     html += '<div class="hl"><h3>' + clean(sec.name) + '</h3><ul>'
     for (let t of items) html += '<li>' + highlight(t, words) + '</li>'
+    for (let n of extra) html += talentLine(n, words)
+    if (canTalent() && !words.length) html += `<li class="hl-add-line"><a href="#" data-hl-add="${gi}">+ add a note</a></li>`
+    html += '</ul></div>'
+  })
+  // talent lines whose group got renamed or deleted by an admin
+  let names = groups.map(g => g.name)
+  let lost = notes.filter(n => String(n.series).startsWith('hl|' + fsRegion + '|') && !names.includes(String(n.series).split('|').slice(2).join('|')))
+  lost = lost.filter(n => words.every(w => simple(n.body).includes(w)))
+  if (lost.length) {
+    html += '<div class="hl"><h3>Talent notes</h3><ul>'
+    for (let n of lost) html += talentLine(n, words)
     html += '</ul></div>'
   }
   $('highlights').innerHTML = html || '<p class="grey">No highlights match that.</p>'
+}
+
+// ---------- talent notes on the highlights ----------
+// talent can add their own lines under any highlights group, those show up yellow
+// they're just normal notes with series = 'hl|NA|group name' so no new table needed
+
+// yellow css (kept in here so this update is only js)
+let hlStyle = document.createElement('style')
+hlStyle.textContent = `
+  #highlights li.talent-line { color: #f7d64a; }
+  #highlights li.talent-line .small { color: #b59b2d; }
+  html.light #highlights li.talent-line { color: #6b5500; background: #fff4b8; }
+  html.light #highlights li.talent-line .small { color: #8a7420; }
+  #highlights li.hl-add-line { list-style: none; margin-left: -18px; font-size: 13px; }
+  #highlights .hl-add-form input { width: 70%; }
+  #highlights li.talent-line .x { float: none; font-size: 11px; padding: 0 4px; margin-left: 4px; }
+`
+document.head.appendChild(hlStyle)
+
+function hlKey(region, group) { return 'hl|' + region + '|' + group }
+
+function hlNotes(region, group) {
+  return notes.filter(n => n.series == hlKey(region, group)).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+}
+
+function talentLine(n, words) {
+  let html = `<li class="talent-line">${words && words.length ? highlight(n.body, words) : clean(n.body)} <span class="small">- ${clean(n.author_name || 'Talent')}</span>`
+  if (canDelete(n)) html += `<button class="x" data-hl-del="${clean(n.id)}" title="Delete">X</button>`
+  return html + '</li>'
+}
+
+$('highlights').addEventListener('click', async e => {
+  if (editingHighlights) return
+  let add = e.target.closest('[data-hl-add]')
+  if (add) {
+    e.preventDefault()
+    let li = add.parentNode
+    li.className = 'hl-add-line hl-add-form'
+    li.innerHTML = `<input type="text" maxlength="300" placeholder="Your note" data-hl-group="${add.dataset.hlAdd}"> <button data-hl-save>Add</button> <button data-hl-cancel>Cancel</button>`
+    li.querySelector('input').focus()
+    return
+  }
+  if (e.target.closest('[data-hl-cancel]')) { showHighlights($('fs-search').value); return }
+  if (e.target.closest('[data-hl-save]')) {
+    saveHlLine(e.target.closest('li').querySelector('input'))
+    return
+  }
+  let del = e.target.closest('[data-hl-del]')
+  if (del) {
+    try {
+      await deleteNote(del.dataset.hlDel)
+      showHighlights($('fs-search').value)
+    } catch (err) {
+      showMessage('Could not delete: ' + err.message)
+    }
+  }
+})
+
+// enter = save, esc = cancel
+$('highlights').addEventListener('keydown', e => {
+  if (!e.target.dataset || e.target.dataset.hlGroup == null) return
+  if (e.key == 'Enter') saveHlLine(e.target)
+  if (e.key == 'Escape') showHighlights($('fs-search').value)
+})
+
+async function saveHlLine(input) {
+  let text = input.value.trim()
+  if (!text) { input.focus(); return }
+  let group = getHighlights()[parseInt(input.dataset.hlGroup)]
+  if (!group) return
+  input.disabled = true
+  try {
+    await addNote({ series: hlKey(fsRegion, group.name), event: currentSeason, kind: 'fact', body: text, teams: [], players: [] })
+    showMessage('Added to ' + group.name + '.')
+  } catch (err) {
+    showMessage('Could not add it: ' + err.message)
+  }
+  showHighlights($('fs-search').value)
 }
 
 $('hl-edit').addEventListener('click', () => {
